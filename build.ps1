@@ -24,14 +24,15 @@ try {
   }
  }finally{$zip.Dispose()}
  $cc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
- $opts=@('/nologo','/platform:x64','/codepage:65001','/win32manifest:dpi.manifest','/r:System.Web.Extensions.dll','/r:bin\Microsoft.Web.WebView2.Core.dll','/r:bin\Microsoft.Web.WebView2.WinForms.dll','/resource:ui.html,ui.html','/resource:actions.js,actions.js','/resource:inject.js,inject.js')
- & $cc @opts /target:winexe /out:bin\ChatDesk.exe New.cs
+ $opts=@('/nologo','/platform:x64','/codepage:65001','/win32manifest:src\dpi.manifest','/r:System.Web.Extensions.dll','/r:bin\Microsoft.Web.WebView2.Core.dll','/r:bin\Microsoft.Web.WebView2.WinForms.dll','/resource:src\ui.html,ui.html','/resource:src\actions.js,actions.js','/resource:src\inject.js,inject.js')
+ & $cc @opts /target:winexe /out:bin\ChatDesk.exe src\ChatDesk.cs
  if($LASTEXITCODE){throw 'Build failed'}
  if($Test){
-  & $cc @opts /target:exe /main:BatchTest /out:bin\Tests.exe New.cs tests\BatchTest.cs tests\Safety.cs
+  & $cc @opts /target:exe /main:BatchTest /out:bin\Tests.exe src\ChatDesk.cs tests\BatchTest.cs tests\Safety.cs
   if($LASTEXITCODE){throw 'Test build failed'}
   & "$out\Tests.exe"
   if($LASTEXITCODE){throw 'Tests failed'}
   foreach($t in Get-ChildItem tests -Filter *.js){& node $t.FullName; if($LASTEXITCODE){throw $t.Name}}
  }
 }finally{Pop-Location}
+

@@ -1,4 +1,4 @@
-global.window=global;const assert=require('node:assert/strict'),run=eval('('+require('fs').readFileSync('actions.js','utf8').trim()+')');
+global.window=global;const assert=require('node:assert/strict'),run=eval('('+require('fs').readFileSync('src/actions.js','utf8').trim()+')');
 global.location=new URL('https://chatgpt.com/');global.MouseEvent=class{};
 const id='12345678-1234-1234-1234-123456789012';
 let state=0,deleted=0,pin='釘選聊天',duplicate=false,ready=false;

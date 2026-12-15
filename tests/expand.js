@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert');
-const script=fs.readFileSync('inject.js','utf8');
+const script=fs.readFileSync('src/inject.js','utf8');
 let queue=[],clicks=0,n=1,stall=false;
 global.location=new URL('https://chatgpt.com/');
 global.window=global;global.setTimeout=f=>queue.push(f);global.MutationObserver=class{observe(){}};

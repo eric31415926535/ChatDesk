@@ -34,3 +34,5 @@
 **/EBWebView/
 **/.codex/
 **/node_modules/
+
+!/assets/preview.png

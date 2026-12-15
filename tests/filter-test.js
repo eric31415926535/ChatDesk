@@ -1,5 +1,5 @@
 const assert=require('assert'),fs=require('fs');
-const src=fs.readFileSync('ui.html','utf8').split('<script>')[1].split('</script>')[0];
+const src=fs.readFileSync('src/ui.html','utf8').split('<script>')[1].split('</script>')[0];
 const es={},get=id=>es[id]??={value:'',checked:false,dataset:{},append(){},replaceChildren(){},setAttribute(){},children:[]};
 global.document={getElementById:get,createElement:()=>get(Math.random()),querySelectorAll:()=>[]};
 let receive;global.chrome={webview:{postMessage(){},addEventListener:(k,f)=>receive=f}};
