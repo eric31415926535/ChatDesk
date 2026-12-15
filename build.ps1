@@ -24,7 +24,7 @@ try {
   }
  }finally{$zip.Dispose()}
  $cc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
- $opts=@('/nologo','/platform:x64','/codepage:65001','/win32manifest:src\dpi.manifest','/r:System.Web.Extensions.dll','/r:bin\Microsoft.Web.WebView2.Core.dll','/r:bin\Microsoft.Web.WebView2.WinForms.dll','/resource:src\ui.html,ui.html','/resource:src\actions.js,actions.js','/resource:src\inject.js,inject.js')
+ $opts=@('/nologo','/platform:x64','/win32icon:assets\ChatDesk.ico','/resource:assets\logo.svg,logo.svg','/codepage:65001','/win32manifest:src\dpi.manifest','/r:System.Web.Extensions.dll','/r:bin\Microsoft.Web.WebView2.Core.dll','/r:bin\Microsoft.Web.WebView2.WinForms.dll','/resource:src\ui.html,ui.html','/resource:src\actions.js,actions.js','/resource:src\inject.js,inject.js')
  & $cc @opts /target:winexe /out:bin\ChatDesk.exe src\ChatDesk.cs
  if($LASTEXITCODE){throw 'Build failed'}
  if($Test){

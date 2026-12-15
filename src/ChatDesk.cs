@@ -273,7 +273,7 @@ class Desk : Form
     }
     bool Review(Chat[] batch, bool online)
     {
-        using (var f = new Form { Text = "ChatDesk · 核對刪除清單", Width = 780, Height = 540,
+        using (var f = new Form { Icon = this.Icon, Text = "ChatDesk · 核對刪除清單", Width = 780, Height = 540,
                                   MinimumSize = new Size(540, 360), StartPosition = FormStartPosition.CenterParent,
                                   Font = new Font("Microsoft JhengHei UI", 10) })
         {
@@ -678,7 +678,7 @@ class Desk : Form
     }
     void Report(string summary, List<string> issues)
     {
-        using (var f = new Form { Text = "ChatDesk · 批次結果", StartPosition = FormStartPosition.CenterParent,
+        using (var f = new Form { Icon = this.Icon, Text = "ChatDesk · 批次結果", StartPosition = FormStartPosition.CenterParent,
                                   Width = 680, Height = 420, Font = new Font("Microsoft JhengHei UI", 10) })
         {
             var text =
@@ -690,6 +690,8 @@ class Desk : Form
     }
     public Desk()
     {
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(typeof(Desk).Assembly.Location);
+        ShowIcon = true;
         Text = "ChatDesk";
         BackColor = Color.FromArgb(33, 33, 33);
         StartPosition = FormStartPosition.CenterScreen;
@@ -781,7 +783,7 @@ class Desk : Form
                     first = false;
                 };
                 ui.CoreWebView2.WebMessageReceived += OnMessage;
-                string html = Resource("ui.html").Replace("\r\n", "\n");
+                string html = Resource("ui.html").Replace("CHATDESK_LOGO", Resource("logo.svg")).Replace("\r\n", "\n");
                 int start = html.IndexOf("<script>", StringComparison.Ordinal) + 8;
                 string code = html.Substring(start, html.IndexOf("</script>", start, StringComparison.Ordinal) - start);
                 using (var sha = System.Security.Cryptography.SHA256.Create())
@@ -803,3 +805,4 @@ class Desk : Form
         Application.Run(new Desk());
     }
 }
+
