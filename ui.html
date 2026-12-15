@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:clamp(280px,27vw,348px) 1fr;height:100vh;background:#212121;color:#eee;font:15px/1.6 "Segoe UI","Microsoft JhengHei UI",sans-serif;color-scheme:dark}aside,main{display:flex;flex-direction:column;min-width:0;min-height:0}aside{background:#171717;padding:14px 10px 0}header,.line,footer,.row{display:flex;align-items:center;gap:8px}button,input,select{font:inherit;color:inherit;background:transparent;border:0}button,select,input[type=checkbox]{cursor:pointer}button,select{border-radius:10px;padding:7px 10px}button:hover,.row:hover{background:#2c2c2c}button:disabled{opacity:.45;cursor:default}header{padding:0 6px 14px;font-weight:600;font-size:17px}header button{margin-left:auto;font-size:20px;line-height:1}#tabs{background:#252525;border-radius:13px;padding:4px;display:flex}#tabs>*{flex:1;text-align:center;padding:5px;border-radius:9px;font-size:14px}#tabs b{background:#404040}#q{width:100%;outline:none;padding:9px 14px;border:1px solid #414141;border-radius:24px;margin:14px 0 9px;font-size:14px}#q:focus{border-color:#999}.line,footer{font-size:13px;justify-content:space-between;padding:0 4px}select,option{background:#252525}details{font-size:13px;color:#bbb;margin:8px}summary{cursor:pointer}label{display:flex;gap:6px;align-items:center;padding:4px}#rows,#log{overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#555 transparent}small{display:block;color:#aaa;font-size:12px;margin:16px 10px 6px}.row{padding:0 9px;border-radius:10px;gap:10px}.row button{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left;padding:9px 0;font-size:14px;background:none}.active{background:#323232}input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:#94dfc5}footer{border-top:1px solid #333;padding:12px 5px}#del{color:#ffb8b5;background:#542c2d}#heading{border-bottom:1px solid #303030;padding:16px 24px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px;font-weight:600}article{max-width:790px;margin:auto;padding:30px clamp(24px,4vw,58px) 70px;overflow-wrap:anywhere}section{white-space:pre-wrap;line-height:1.85;font-size:16px;margin-bottom:32px}.me{background:#303030;border-radius:22px;max-width:82%;width:fit-content;margin-left:auto;padding:10px 18px}article b{display:block;font-size:14px;margin-bottom:9px;color:#ddd}#hint{font-size:12px;color:#aaa;text-align:center;padding:10px}#info{color:#aaa;font-size:13px;margin-bottom:24px}.empty{color:#aaa;text-align:center;margin:25vh auto}
+</style>
+<aside><header><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M9 4v16"/></svg>ChatDesk<button title="重新整理" id="refresh">↻</button></header>
+<div id="tabs"><b>Codex</b><button id="gpt">ChatGPT ↗</button></div>
+<input id="q" type="search" placeholder="搜尋聊天標題" aria-label="搜尋聊天標題">
+<div class="line"><button id="all">全選篩選結果</button><select id="age"><option value="0">所有日期</option><option value="7">超過 7 天</option><option value="30">超過 30 天</option><option value="90">超過 90 天</option></select></div>
+<label style="font-size:13px;color:#ccc;padding:6px 9px 0"><input type="checkbox" id="system">顯示系統紀錄</label>
+<details><summary>刪除保護</summary><label><input type="checkbox" checked id="pin">保護置頂</label><label><input type="checkbox" checked id="proj">保護專案和區段</label>最近一筆及 10 分鐘內更新的聊天僅供閱讀。</details>
+<div id="rows"></div><footer><span id="count">已選 0 筆</span><button id="clear">清除</button><button id="del" disabled>刪除所選</button></footer></aside>
+<main><div id="heading">Codex</div><div id="log"><article id="body"></article></div><div id="hint">點標題閱讀，勾選方框才會加入刪除清單。</div></main>
+<script>
+const $=id=>document.getElementById(id),send=(type,data={})=>chrome.webview.postMessage({type,...data});
+let chats=[],focusId='',selected=new Set(),visible=[];
+const node=(parent,tag,text,cls='')=>{let n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n};
+function count(){$('count').textContent='已選 '+selected.size+' 筆';$('del').disabled=!selected.size}
+function show(c){
+ focusId=c.id;$('heading').textContent=c.title;$('body').textContent='載入中…';
+ for(const r of document.querySelectorAll('.row'))r.classList.toggle('active',r.dataset.id===c.id);
+ send('read',{id:c.id})
+}
+function render(){
+ const list=$('rows');list.replaceChildren();visible=[];let prev='';
+ for(const c of chats){
+ if(c.sub&&!$("system").checked)continue;
+ if(!c.title.toLowerCase().includes($('q').value.trim().toLowerCase())||+$('age').value&&Date.now()-c.stamp<+$('age').value*86400000)continue;
+ const dt=new Date(c.stamp),d=dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月';
+ if(prev!==d)node(list,'small',prev=d);
+ const r=node(list,'div','','row'+(focusId===c.id?' active':''));r.dataset.id=c.id;
+ const box=node(r,'input','');box.type='checkbox';box.setAttribute('aria-label','選取 '+c.title);box.disabled=c.current||c.pin&&$('pin').checked||c.project&&$('proj').checked;
+ box.checked=selected.has(c.id);box.title=box.disabled?'受保護，僅供閱讀':'選取此聊天';
+ if(!box.disabled)visible.push(c.id);
+ box.onchange=()=>{if(box.checked)selected.add(c.id);else selected.delete(c.id);count()};
+ const b=node(r,'button',(c.sub?'[系統] ':'')+c.title);b.title=c.title+' · '+dt.toLocaleString('zh-TW');b.onclick=()=>show(c)
+ }
+ if(!list.children.length)node(list,'small','沒有符合條件的聊天');count()
+}
+function syncList(){
+ reset();
+ const shown=chats.filter(c=>!c.sub||$('system').checked);
+ const c=shown.find(x=>x.id===focusId)||shown[0];
+ if(c)show(c);
+ else{focusId='';$('body').textContent='沒有可顯示的聊天';$('heading').textContent='Codex'}
+}
+$('system').oninput=syncList;
+function reset(){selected.clear();render()}
+for(const k of ['q','age','pin','proj'])$(k).oninput=reset;
+$('all').onclick=()=>{selected=new Set(visible);render()};$('clear').onclick=reset;
+$('del').onclick=()=>send('delete',{ids:[...selected],pins:$('pin').checked,projects:$('proj').checked,system:$('system').checked});
+$('refresh').onclick=()=>send('load');$('gpt').onclick=()=>send('gpt');
+chrome.webview.addEventListener('message',({data:m})=>{
+ if(m.type==='rows'){chats=m.rows;syncList()}
+ if(m.type==='status')$('hint').textContent=m.text;
+ if(m.type==='log'&&m.id===focusId){
+ const body=$('body');body.replaceChildren();node(body,'div',m.info,'');body.firstChild.id='info';
+ for(const item of m.items){if(!item.me)node(body,'b','Codex');node(body,'section',item.text,item.me?'me':'')}
+ $('log').scrollTop=0}
+});
+send('load')
+</script></html>
