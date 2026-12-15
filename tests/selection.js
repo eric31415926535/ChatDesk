@@ -1,12 +1,16 @@
 const assert=require('assert'),fs=require('fs');
-global.window=global;global.location=new URL('https://chatgpt.com/c/'+'a'.repeat(36));global.MutationObserver=class{observe(){}};global.setTimeout=()=>{};
-function mock(k){let box;return {pathname:'/c/'+k.repeat(36),innerText:k,getClientRects:()=>[1],getAttribute:()=>null,querySelector:s=>s.startsWith('input')?box:null,prepend:b=>box=b}}
-const links=[mock('a'),mock('b')];
-global.document={querySelectorAll:()=>links,createElement:()=>({dataset:{},style:{},addEventListener(k,f){this[k]=f}})};
-eval(fs.readFileSync('src/inject.js','utf8'));
-for(const a of links){const b=a.querySelector('input');assert(!b.disabled);b.checked=true;b.change()}
-assert.deepEqual(__deskSelection(false).map(x=>x.title),['b','a']);
-__deskDone('b'.repeat(36));assert.deepEqual(__deskSelection(false).map(x=>x.title),['a']);assert(links[0].querySelector('input').checked);
-console.log('PASS current chat selected, processed last, pending selection retained');
-
-
+const script=fs.readFileSync('src/ui.html','utf8').split('<script>')[1].split('</script>')[0];
+const es={},get=id=>es[id]??={value:'',checked:false,dataset:{},classList:{toggle(){}},append(){},replaceChildren(){},setAttribute(){},children:[]};
+global.document={getElementById:get,createElement:()=>get(Math.random()),querySelectorAll:()=>[]};
+let receive,last;global.chrome={webview:{postMessage(m){last=m},addEventListener:(k,f)=>receive=f}};
+eval(script+`
+receive({data:{type:'rows',rows:[{id:'a',title:'Local',stamp:Date.now()}]}});
+receive({data:{type:'cloud',rows:[{id:'a',title:'Remote',current:true},{id:'b',title:'Pinned',pin:true}]}});
+assert.deepEqual(visible,['g:a']);
+$('all').onclick();$('codex').onclick();assert.deepEqual(visible,['a']);assert.equal(selected.size,0);$('all').onclick();
+$('gpt').onclick();assert.deepEqual(visible,['g:a']);assert.equal(selected.size,0);$('all').onclick();$('del').onclick();
+assert.deepEqual(last.ids,[]);assert.deepEqual(last.cloud,['a']);
+$('q').value='Remote';$('q').oninput();assert.deepEqual(visible,['g:a']);
+receive({data:{type:'done',ids:['g:a']}});assert.deepEqual([...selected],[]);
+console.log('PASS ChatGPT first, identical IDs, active chat, pin protection, platform isolation and filters');
+`);

@@ -4,7 +4,7 @@ const es={},get=id=>es[id]??={value:'',checked:false,dataset:{},append(){},repla
 global.document={getElementById:get,createElement:()=>get(Math.random()),querySelectorAll:()=>[]};
 let receive;global.chrome={webview:{postMessage(){},addEventListener:(k,f)=>receive=f}};
 eval(src+`
-const data=[{id:'a',title:'Guardian review',sub:true},{id:'b',title:'Guardian review',sub:false},{id:'c',title:'Other',sub:true}].map(c=>({...c,stamp:Date.now()}));
+$('codex').onclick();const data=[{id:'a',title:'Guardian review',sub:true},{id:'b',title:'Guardian review',sub:false},{id:'c',title:'Other',sub:true}].map(c=>({...c,stamp:Date.now()}));
 receive({data:{type:'rows',rows:data}});
 assert.deepEqual(visible,['b']);assert.equal(focusId,'b');
 $('system').checked=true;$('system').oninput();$('all').onclick();assert.equal(selected.size,3);show(data[0]);

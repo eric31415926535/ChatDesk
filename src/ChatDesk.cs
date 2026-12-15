@@ -17,7 +17,7 @@ class Chat
 {
     public string id, title;
     internal string path, preview;
-    public bool sub;
+    public bool sub, online;
     public long stamp;
     public bool pin, project, current;
 }
@@ -251,13 +251,30 @@ class Desk : Form
                        "login.live.com", "login.microsoftonline.com", "appleid.apple.com" }
             .Contains(u.IdnHost);
     }
+    public static bool LoginRedirect(string from, string target)
+    {
+        Uri u;
+        return Uri.TryCreate(from, UriKind.Absolute, out u) && u.Scheme == "https" &&
+            u.IsDefaultPort && u.UserInfo.Length == 0 &&
+            (u.IdnHost == "accounts.google.com" || (u.IdnHost == "accounts.youtube.com" || u.IdnHost == "accounts.google.com.tw")) &&
+            Uri.TryCreate(target, UriKind.Absolute, out u) && u.Scheme == "https" &&
+            u.IsDefaultPort && u.UserInfo.Length == 0 && (u.IdnHost == "accounts.youtube.com" || u.IdnHost == "accounts.google.com.tw");
+    }
+    public static string BlockedHost(string target)
+    {
+        Uri u;
+        return Uri.TryCreate(target, UriKind.Absolute, out u) &&
+            (u.Scheme == "https" || u.Scheme == "http") && u.HostNameType == UriHostNameType.Dns
+            ? u.IdnHost : "非標準網址";
+    }
     public static bool Valid(Chat[] batch)
     {
         Guid key;
         return batch != null && batch.Length > 0 &&
                batch.All(c => c != null && Guid.TryParseExact(c.id, "D", out key) &&
                               !String.IsNullOrWhiteSpace(c.title) && c.title.Length <= 4096) &&
-               batch.Select(c => c.id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == batch.Length;
+               batch.Select(c => (c.online ? "g:" : "c:") + c.id).Distinct(StringComparer.OrdinalIgnoreCase).Count() ==
+                   batch.Length;
     }
     static void Harden(CoreWebView2 view)
     {
@@ -280,19 +297,22 @@ class Desk : Form
             var list =
                 new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true };
             list.Columns.Add("序號", 65);
-            list.Columns.Add("聊天標題", 380);
+            list.Columns.Add("平台", 95);
+            list.Columns.Add("聊天標題", 280);
             list.Columns.Add("聊天 ID", 330);
             int i = 0;
             foreach (var c in batch)
             {
                 string title =
                     System.Text.RegularExpressions.Regex.Replace(c.title, @"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]", " ");
-                list.Items.Add(new ListViewItem(new[] { (++i).ToString(), title, c.id }));
+                list.Items.Add(
+                    new ListViewItem(new[] { (++i).ToString(), c.online ? "ChatGPT" : "Codex", title, c.id }));
             }
-            var banner =
-                new Label { Dock = DockStyle.Top, Height = 75, Padding = new Padding(8),
-                            Text = (online ? "ChatGPT 網頁操作（實驗功能）" : "Codex（可能一併刪除子聊天）") + " · " +
-                                   batch.Length + " 筆\r\n請逐筆核對清單。永久刪除無法復原，關閉視窗即可取消。" };
+            var banner = new Label { Dock = DockStyle.Top, Height = 75, Padding = new Padding(8),
+                                     Text = ("ChatGPT " + batch.Count(x => x.online) + " 筆 ／ Codex " +
+                                             batch.Count(x => !x.online) + " 筆（可能連帶刪除子聊天）") +
+                                            " · " + batch.Length +
+                                            " 筆\r\n請逐筆核對清單。永久刪除無法復原，關閉視窗即可取消。" };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(6) };
             var cancel = new Button { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
             var arm = new CheckBox { Text = "我已核對清單", AutoSize = true };
@@ -342,7 +362,7 @@ class Desk : Form
     }
     JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 64000000 };
     WebView2 ui = new WebView2 { Dock = DockStyle.Fill }, web = new WebView2 { Dock = DockStyle.Fill };
-    Panel remote = new Panel { Dock = DockStyle.Fill, Visible = false };
+    Panel remote = new Panel { Visible = false };
     List<Chat> rows = new List<Chat>();
     string script = Resource("actions.js");
     bool busy;
@@ -428,19 +448,147 @@ class Desk : Form
         rows = await Task.Run(() => Local.Read());
         Post(new { type = "rows", rows = rows });
     }
+    List<Chat> cloud = new List<Chat>();
+    double split = .27;
+    bool syncing, opening, reviewing;
+    readonly System.Windows.Forms.Timer poll = new System.Windows.Forms.Timer { Interval = 1800 };
+    bool loginLayout = true;
+    public static double PageZoom(bool login, double width)
+    {
+        return login ? 1.0 : Math.Min(1.0, Math.Max(.75, width / 830.0));
+    }
+    void PositionWeb()
+    {
+        int x = loginLayout ? 0 : (int)Math.Round(ui.Width * split);
+        remote.SetBounds(x, 0, Math.Max(1, ui.Width - x), ui.Height);
+        if(web.CoreWebView2!=null){
+            double ratio=remote.Width*96.0/DeviceDpi;
+            double zoom=PageZoom(loginLayout, ratio);
+            if(Math.Abs(web.ZoomFactor-zoom)>.01) web.ZoomFactor=zoom;
+        }
+    }
+    void ShowWeb()
+    {
+        PositionWeb();
+        remote.Visible = true;
+        remote.BringToFront();
+        if (halt.Visible)
+            halt.BringToFront();
+    }
+    void ResetCloud()
+    {
+        cloud.Clear();
+        Post(new { type = "cloud", rows = cloud, connected = false });
+    }
+    async Task SyncCloud()
+    {
+        if (busy || reviewing || syncing || web.CoreWebView2 == null || web.Source == null ||
+            web.Source.GetLeftPart(UriPartial.Authority) != "https://chatgpt.com")
+            return;
+        syncing = true;
+        int epoch = navigation;
+        try
+        {
+            var fresh = await Page<Chat[]>("list");
+            if (busy || reviewing || epoch != navigation || fresh == null)
+                return;
+            if (fresh.Length == 0)
+            {
+                Text = "ChatDesk · 請登入並展開 ChatGPT 網頁側欄";
+                return;
+            }
+            Text = "ChatDesk";
+            var next = fresh.Where(c => Valid(new[] { c }))
+                           .GroupBy(c => c.id)
+                           .Where(g => g.Count() == 1)
+                           .Select(g => g.First())
+                           .ToList();
+            foreach (var c in next)
+                c.online = true;
+            if (next.Count == 0)
+                return;
+            await web.ExecuteScriptAsync("if(location.origin==='https://chatgpt.com')window.__deskSingleSidebar?.()");
+            if (busy || reviewing || epoch != navigation || js.Serialize(next) == js.Serialize(cloud))
+                return;
+            cloud = next;
+            if (loginLayout)
+            {
+                loginLayout = false;
+                PositionWeb();
+            }
+            Post(new { type = "cloud", rows = cloud, connected = true });
+        }
+        catch (Exception)
+        {
+            if (!IsDisposed && !busy)
+                Text = "ChatDesk · 請展開 ChatGPT 網頁側欄後再同步";
+        }
+        finally
+        {
+            syncing = false;
+        }
+    }
+    public static Chat[] Ordered(IEnumerable<Chat> webRows, IEnumerable<Chat> localRows)
+    {
+        return webRows.OrderBy(x => x.current).Concat(localRows).ToArray();
+    }
+    async Task Submit(Map m)
+    {
+        var ids = js.ConvertToType<string[]>(m["ids"]);
+        var gids = js.ConvertToType<string[]>(m["cloud"]);
+        bool pin = (bool)m["pins"], proj = (bool)m["projects"];
+        var local = rows.Where(c => ids.Contains(c.id) && (!c.sub || (bool)m["system"]) &&
+                                    Allowed(c.pin, c.project, c.current, pin, proj))
+                        .ToArray();
+        var online = cloud.Where(c => gids.Contains(c.id) && !c.pin).ToArray();
+        if (local.Length != ids.Length || online.Length != gids.Length)
+            throw new Exception("選取內容已變更，請重新核對。");
+        if (online.Length > 0)
+        {
+            ShowWeb();
+            await web.ExecuteScriptAsync("if(location.origin==='https://chatgpt.com')window.__deskStop?.()");
+            var fresh = await Page<Chat[]>("list");
+            foreach (var c in online)
+            {
+                var hits = fresh.Where(x => x.id == c.id).ToArray();
+                if (hits.Length != 1 || hits[0].title != c.title || hits[0].pin)
+                    throw new Exception("請展開 ChatGPT 網頁側欄，重新同步後核對選取。");
+                c.current = hits[0].current;
+            }
+        }
+        await Delete(Ordered(online, local), online.Length > 0, pin, proj);
+    }
+
     async void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (busy || remote.Visible || e.Source != "about:blank")
+        if (busy || reviewing || e.Source != "about:blank")
             return;
         try
         {
             var m = js.Deserialize<Map>(e.WebMessageAsJson);
             switch ((string)m["type"])
             {
+            case "layout":
+                split = Math.Max(.2, Math.Min(.65, Convert.ToDouble(m["ratio"])));
+                PositionWeb();
+                break;
+            case "local":
+                remote.Visible = false;
+                Text = "ChatDesk";
+                break;
+            case "openCloud": {
+                var c = cloud.Single(x => x.id == (string)m["id"]);
+                ShowWeb();
+                await Page<bool>("read", c);
+                break;
+            }
             case "load":
+                await SyncCloud();
                 await LoadList();
                 break;
             case "read": {
+                remote.Visible = false;
+                Text = "ChatDesk";
                 var c = rows.First(x => x.id == (string)m["id"]);
                 try
                 {
@@ -453,35 +601,44 @@ class Desk : Form
                 break;
             }
             case "gpt":
-                await OpenWeb();
+                if (!opening)
+                {
+                    opening = true;
+                    try
+                    {
+                        await OpenWeb();
+                    }
+                    finally
+                    {
+                        opening = false;
+                    }
+                }
                 break;
-            case "delete": {
-                var ids = js.ConvertToType<string[]>(m["ids"]);
-                bool pin = (bool)m["pins"], proj = (bool)m["projects"];
-                var targets = rows.Where(c => ids.Contains(c.id) && (!c.sub || (bool)m["system"]) &&
-                                              Allowed(c.pin, c.project, c.current, pin, proj))
-                                  .ToArray();
-                if (targets.Length == ids.Length)
-                    await Delete(targets, false, pin, proj);
+            case "delete":
+                if (reviewing) return;
+                reviewing=true;
+                try { await Submit(m); } finally { reviewing=false; }
                 break;
-            }
             }
         }
         catch (Exception ex)
         {
-            Post(new { type = "status", text = ex.Message });
+            if (remote.Visible)
+                MessageBox.Show(this, ex.Message, "ChatDesk");
+            else
+                Post(new { type = "status", text = ex.Message });
         }
     }
     async Task OpenWeb()
     {
         if (web.CoreWebView2 == null)
         {
-            if (MessageBox.Show(
-                    this,
-                    "這是非官方的實驗功能，會在 ChatGPT 網頁讀取側欄標題與 " +
-                    "ID、展開清單並加入勾選框。網站改版可能造成誤判。請先確認你有權使用此功能，並核對帳號。是否繼續？",
-                    "啟用 ChatGPT 網頁整合", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            if (MessageBox.Show(this,
+                                "這是非官方的實驗功能，會在 ChatGPT 網頁讀取側欄標題與 " +
+                                    "ID，並將聊天列整合至左側。網站改版可能造成誤判。請先確認你有權使用此功能，並核對" +
+                                    "帳號。是否繼續？",
+                                "啟用 ChatGPT 網頁整合", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                                MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
             var options = env.CreateCoreWebView2ControllerOptions();
             options.IsInPrivateModeEnabled = true;
@@ -491,20 +648,42 @@ class Desk : Form
             web.CoreWebView2.NavigationStarting += (s, e) =>
             {
                 navigation++;
-                if (!Trusted(e.Uri))
+                if (!busy)
+                    ResetCloud();
+                if (!Trusted(e.Uri) && !LoginRedirect(web.CoreWebView2.Source, e.Uri))
                 {
                     e.Cancel = true;
-                    Text = "ChatDesk · 已封鎖非允許的導覽";
+                    Text = "ChatDesk · 已封鎖轉址至 " + BlockedHost(e.Uri);
                 }
             };
             if (!web.CoreWebView2.Profile.IsInPrivateModeEnabled)
                 throw new Exception("無法開啟私人模式");
             web.CoreWebView2.Settings.IsWebMessageEnabled = false;
+            web.CoreWebView2.SourceChanged += (s, e) =>
+            {
+                Uri url; if (!Uri.TryCreate(web.CoreWebView2.Source, UriKind.Absolute, out url)) return;
+                if (url != null && Trusted(url.AbsoluteUri) && url.Host != "chatgpt.com")
+                {
+                    poll.Stop();
+                    loginLayout = true;
+                    PositionWeb();
+                }
+                else if (url != null && url.GetLeftPart(UriPartial.Authority) == "https://chatgpt.com")
+                    poll.Start();
+            };
+            web.CoreWebView2.NavigationCompleted += (s, e) =>
+            {
+                if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+                    Text = "ChatDesk · 載入失敗 " + e.WebErrorStatus + " · 可按「重試登入」";
+                else if (e.IsSuccess && web.Source != null && web.Source.IdnHost == "accounts.google.com")
+                    Text = "ChatDesk · Google 可能限制內嵌登入。若卡住，請用「瀏覽器開啟」。";
+            };
             web.CoreWebView2.DOMContentLoaded += async (s, e) =>
             {
                 try
                 {
-                    await web.ExecuteScriptAsync(Resource("inject.js"));
+                    if (web.Source != null && web.Source.GetLeftPart(UriPartial.Authority) == "https://chatgpt.com")
+                        await web.ExecuteScriptAsync(Resource("inject.js"));
                 }
                 catch
                 {
@@ -514,8 +693,9 @@ class Desk : Form
         }
         if (!web.CoreWebView2.Profile.IsInPrivateModeEnabled)
             throw new Exception("無法確認私人模式");
-        remote.Visible = true;
-        remote.BringToFront();
+        ShowWeb();
+        if (web.Source != null && web.Source.Host == "chatgpt.com") poll.Start();
+        await SyncCloud();
     }
     async Task Delete(Chat[] targets, bool online, bool pin, bool proj)
     {
@@ -537,12 +717,12 @@ class Desk : Form
         int n = 0;
         string error = "";
         Rpc rpc = null;
+        var done = new List<string>();
         var issues = new List<string>();
         int attempted = 0;
         try
         {
-            if (!online)
-                rpc = await Task.Run(() => new Rpc());
+
             n = await ProcessBatch(targets,
                                    async (c, index) =>
                                    {
@@ -550,7 +730,7 @@ class Desk : Form
                                        if (online && navigation != initial)
                                            throw new Exception("頁面已變動，批次停止。");
                                        Text = "ChatDesk   ·   正在處理 " + index + " / " + targets.Length;
-                                       if (online)
+                                       if (c.online)
                                        {
                                            foreach (string step in new[] { "open", "menu", "confirm", "gone" })
                                            {
@@ -559,17 +739,23 @@ class Desk : Form
                                                await Step(step, c);
                                            }
                                            await Task.Delay(600);
-                                           await web.ExecuteScriptAsync("window.__deskDone?.(" + js.Serialize(c.id) +
-                                                                        ")");
+                                           done.Add("g:" + c.id);
                                        }
                                        else
+                                       {
+                                           if (rpc == null)
+                                               rpc = await Task.Run(() => new Rpc());
                                            await Task.Run(() => Local.Remove(rpc, c, pin, proj));
+                                           done.Add(c.id);
+                                       }
                                        consecutive = 0;
                                    },
                                    async (c, ex) =>
                                    {
-                                       issues.Add("第 " + attempted + " 筆 · " + c.title + "\r\n" + ex.Message);
-                                       if (!online || navigation != initial)
+                                       issues.Add("第 " + attempted + " 筆 · " +
+                                                  (c.online ? "ChatGPT · " : "Codex · ") + c.title + "\r\n" +
+                                                  ex.Message);
+                                       if (!c.online || navigation != initial)
                                            return false;
                                        consecutive++;
                                        try
@@ -597,19 +783,13 @@ class Desk : Form
             remote.Enabled = ui.Enabled = true;
             Text = "ChatDesk";
         }
-        if (!online)
-        {
-            try
-            {
-                await LoadList();
-            }
-            catch
-            {
-                error += " 清單無法更新，請重新整理。";
-            }
-        }
-        string summary = (stop ? "使用者已停止。" : "") + (online ? "側欄已移除 " : "完成 ") + n + " 筆，未確認 " +
-                         issues.Count + " 筆，未處理 " + (targets.Length - attempted) + " 筆。" + error;
+        rows.RemoveAll(c => done.Contains(c.id));
+        cloud.RemoveAll(c => done.Contains("g:" + c.id));
+        Post(new { type = "done", ids = done });
+        int webDone = done.Count(x => x.StartsWith("g:"));
+        string summary = (stop ? "使用者已停止。" : "") + "ChatGPT 側欄已移除 " + webDone + " 筆，Codex 完成 " +
+                         (n - webDone) + " 筆，未確認 " + issues.Count + " 筆，未處理 " + (targets.Length - attempted) +
+                         " 筆。" + error;
         if (issues.Count > 0)
         {
             if (online)
@@ -652,11 +832,10 @@ class Desk : Form
         for (int i = 0; i < 14; i++)
         {
             string state = await web.ExecuteScriptAsync(
-                "(()=>{if(location.origin!=='https://chatgpt.com'||!window.__deskSelection)return -1;const " +
+                "(()=>{if(location.origin!=='https://chatgpt.com'||!window.__deskReady)return -1;const " +
                 "open=[...document.querySelectorAll('[role=menu],[role=dialog],[role=alertdialog]')].filter(e=>e." +
                 "getClientRects().length&&e.getAttribute('data-state')!=='closed');if(!open.length){delete " +
-                "window.__deskTarget;return 0}const ctx=window.__deskTarget;if(ctx?.id!==" +
-                js.Serialize(c.id) +
+                "window.__deskTarget;return 0}const ctx=window.__deskTarget;if(ctx?.id!==" + js.Serialize(c.id) +
                 ("||open.length!==1)return -1;const el=open[0];if(ctx.menu&&el.getAttribute('role')!=='menu'){const " +
                  "cancel=[...el.querySelectorAll('button')].filter(b=>b.getClientRects().length&&/^(取消|Cancel)$/" +
                  "i.test(b.innerText.trim()));if(cancel.length===1&&") +
@@ -678,8 +857,9 @@ class Desk : Form
     }
     void Report(string summary, List<string> issues)
     {
-        using (var f = new Form { Icon = this.Icon, Text = "ChatDesk · 批次結果", StartPosition = FormStartPosition.CenterParent,
-                                  Width = 680, Height = 420, Font = new Font("Microsoft JhengHei UI", 10) })
+        using (var f = new Form { Icon = this.Icon, Text = "ChatDesk · 批次結果",
+                                  StartPosition = FormStartPosition.CenterParent, Width = 680, Height = 420,
+                                  Font = new Font("Microsoft JhengHei UI", 10) })
         {
             var text =
                 new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
@@ -700,39 +880,70 @@ class Desk : Form
         using (var g = CreateGraphics()) scale = g.DpiX / 96f;
         var area = Screen.FromControl(this).WorkingArea;
         Size = new Size(Math.Min(area.Width, (int)(1200 * scale)), Math.Min(area.Height, (int)(820 * scale)));
-        MinimumSize = new Size(780, 500);
+        MinimumSize = new Size(780, Math.Max(500, (int)(400 * scale)));
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(5),
-                                        BackColor = Color.FromArgb(23, 23, 23) };
-        foreach (string label in new[] { "←  Codex", "全部展開", "停止載入", "清除勾選", "刪除所選聊天",
-                                         "清除工作階段" })
+                                        BackColor = Color.FromArgb(20, 23, 26) };
+        foreach (string label in new[] { "顯示左欄", "同步清單", "全部展開", "停止載入", "重試登入", "瀏覽器開啟", "清除工作階段" })
         {
             var b = new Button { Text = label,
                                  AutoSize = true,
                                  Font = new Font("Microsoft JhengHei UI", 10),
                                  FlatStyle = FlatStyle.Flat,
-                                 ForeColor = Color.White,
-                                 BackColor = label.StartsWith("刪") ? Color.FromArgb(110, 45, 45)
-                                                                    : Color.FromArgb(50, 50, 50) };
+                                 Padding = new Padding(4, 2, 4, 2),
+                                 Cursor = Cursors.Hand,
+                                 ForeColor = label == "清除工作階段" ? Color.FromArgb(255, 180, 182)
+                                     : label == "同步清單" ? Color.FromArgb(146, 231, 205) : Color.FromArgb(218, 226, 232),
+                                 BackColor = label == "同步清單" ? Color.FromArgb(35, 58, 54) : bar.BackColor };
             b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(44, 51, 57);
             bar.Controls.Add(b);
             b.Click += async (s, e) =>
             {
                 try
                 {
+                    if (label == "顯示左欄")
+                    {
+                        loginLayout = false;
+                        PositionWeb();
+                        return;
+                    }
+                    if (label == "瀏覽器開啟")
+                    {
+                        if (MessageBox.Show(this, "將在預設瀏覽器開啟 ChatGPT。登入狀態和聊天清單不會同步回 ChatDesk。要繼續嗎？",
+                                            "另開 ChatGPT", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://chatgpt.com/") { UseShellExecute = true });
+                        return;
+                    }
+                    if (label == "重試登入")
+                    {
+                        if (MessageBox.Show(this, "將離開目前頁面，清空 ChatGPT 勾選並重新開啟登入頁。未送出的內容可能遺失。要繼續嗎？",
+                                            "重試登入", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                                            MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                            return;
+                        ResetCloud();
+                        loginLayout = true;
+                        PositionWeb();
+                        web.CoreWebView2.Stop();
+                        web.CoreWebView2.Navigate("https://chatgpt.com/");
+                        return;
+                    }
                     if (label == "清除工作階段")
                     {
                         if (MessageBox.Show(this, "清除本視窗的瀏覽資料和登入狀態？勾選也將清空。", "ChatDesk",
                                             MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                                             MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                             return;
+                        ResetCloud();
+                        loginLayout = true;
+                        PositionWeb();
                         web.CoreWebView2.Stop();
                         await web.CoreWebView2.Profile.ClearBrowsingDataAsync();
                         web.Source = new Uri("https://chatgpt.com/");
                         return;
                     }
-                    if (label.StartsWith("←"))
+                    if (label == "同步清單")
                     {
-                        remote.Visible = false;
+                        await SyncCloud();
                         return;
                     }
                     if (web.Source == null || web.Source.GetLeftPart(UriPartial.Authority) != "https://chatgpt.com")
@@ -742,17 +953,8 @@ class Desk : Form
                         await web.ExecuteScriptAsync("window.__deskExpand?.()");
                         return;
                     }
-                    if (label == "停止載入" || label.StartsWith("刪"))
-                        await web.ExecuteScriptAsync("window.__deskStop?.()");
                     if (label == "停止載入")
-                        return;
-                    var sel = js.Deserialize<Chat[]>(await web.ExecuteScriptAsync(
-                        "window.__deskSelection?.(" + (label.StartsWith("清") ? "true" : "false") + ")"));
-                    if (label.StartsWith("清"))
-                        return;
-                    if (sel == null || sel.Length == 0)
-                        throw new Exception("請先展開側欄並勾選一般聊天。");
-                    await Delete(sel, true, true, true);
+                        await web.ExecuteScriptAsync("window.__deskStop?.()");
                 }
                 catch (Exception ex)
                 {
@@ -765,6 +967,13 @@ class Desk : Form
         Controls.Add(ui);
         Controls.Add(remote);
         Controls.Add(halt);
+        ui.Resize += (s, e) => PositionWeb();
+        poll.Tick += async (s, e) =>
+        {
+            if (remote.Visible && !busy)
+                await SyncCloud();
+        };
+        FormClosed += (s, e) => poll.Dispose();
         halt.Click += (s, e) => stop = true;
         FormClosing += (s, e) => e.Cancel = busy;
         Shown += async (s, e) =>
@@ -776,6 +985,7 @@ class Desk : Form
                                        "ChatDesk", "OpenSourceProfile"));
                 await ui.EnsureCoreWebView2Async(env);
                 Harden(ui.CoreWebView2);
+                ui.CoreWebView2.Settings.IsZoomControlEnabled = false;
                 bool first = true;
                 ui.CoreWebView2.NavigationStarting += (a, b) =>
                 {
@@ -805,4 +1015,3 @@ class Desk : Form
         Application.Run(new Desk());
     }
 }
-

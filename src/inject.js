@@ -1,7 +1,7 @@
 (()=>{
  if(location.origin!=='https://chatgpt.com'||window.__deskMounted)return;
  window.__deskMounted=true;
- const selected=new Map();
+
  const selector='nav a[href^="/c/"], #history a[href^="/c/"], [data-testid="history-sidebar"] a[href^="/c/"]';
  let running=false,started=false,token=0;
  const historyLinks=()=>Array.from(document.querySelectorAll(selector)).filter(a=>/^\/c\/[\da-f-]{32,36}$/i.test(a.pathname)&&a.getClientRects().length);
@@ -60,28 +60,37 @@
  window.__deskExpand=begin;
  window.__deskStop=()=>{token++;running=false;started=true};
 
+ // Keep history rows measurable for paging and ID checks while reclaiming their column.
+ let single=false,rail=null;
+ window.__deskSingleSidebar=()=>{
+ single=true;
+ const main=document.querySelector('main');
+ if(!main)return;
+ const link=historyLinks()[0];
+ if(!link)return;
+ let box=link.closest('#stage-slideover-sidebar,[data-testid="history-sidebar"],nav,#history');
+ if(!box||box.contains(main)||box.closest('[role="dialog"]'))return;
+ while(box.parentElement && !box.parentElement.contains(main))box=box.parentElement;
+ if(box===rail||!box.parentElement||box.parentElement===document.body)return;
+ const width=box.getBoundingClientRect().width;
+ if(width<100||width>Math.min(innerWidth*.65,520))return;
+ if(!document.getElementById('desk-rail-style')){
+ const style=document.createElement('style');
+ style.id='desk-rail-style';
+ style.textContent='[data-desk-rail]{position:fixed!important;inset:0 auto 0 0!important;width:var(--desk-width)!important;clip-path:inset(100%)!important;pointer-events:none!important;transition:none!important}';
+ document.head.append(style);
+ }
+ if(rail)rail.removeAttribute('data-desk-rail');
+ rail=box;
+ box.style.setProperty('--desk-width',width+'px');
+ box.setAttribute('data-desk-rail','');
+ };
  let pending=false;
  function update(){
  pending=false;
+ if(single&&(!rail||!rail.isConnected))window.__deskSingleSidebar();
  if(!started&&historyLinks().length)begin();
- for(const a of document.querySelectorAll(selector)){
- if(!/^\/c\/[\da-f-]{32,36}$/i.test(a.pathname))continue;
- const id=a.pathname.slice(3),title=(a.querySelector('[dir="auto"]')||a).innerText.trim().split('\n')[0];
- if(!title)continue;
- let box=a.querySelector('input[data-chatdesk]');
- if(!box){
- box=document.createElement('input');box.type='checkbox';box.dataset.chatdesk='1';
- box.style.cssText='appearance:auto!important;display:block!important;flex:0 0 16px!important;width:16px!important;height:16px!important;accent-color:#10a37f;margin:0 9px 0 1px!important;cursor:pointer;position:relative;z-index:2';
- box.addEventListener('click',e=>e.stopPropagation());
- box.addEventListener('change',()=>{const k=a.pathname.slice(3);if(box.checked)selected.set(k,{id:k,title:box.title});else selected.delete(k)});
- a.prepend(box)}
- box.title=title;
- box.disabled=!!a.querySelector('[data-testid*="pin"],[aria-label*="置頂"],[aria-label*="Pinned"]');
- if(box.disabled)selected.delete(id);box.checked=selected.has(id);
- }}
+ }
  new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(update)}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['href','aria-current']});
- window.__deskDone=id=>{selected.delete(id);update()};
- window.__deskSelection=clear=>{if(clear)selected.clear();update();return [...selected.values()].sort((a,b)=>Number(location.pathname.endsWith("/c/"+a.id))-Number(location.pathname.endsWith("/c/"+b.id)))};update();
+ window.__deskReady=true;update();
 })()
-
-

@@ -18,7 +18,7 @@
 
 ## 繁體中文
 
-ChatDesk 是一款 Windows 桌面工具，可以整理本機 Codex 聊天，也可選擇啟用實驗性的 ChatGPT 網頁整合。兩個平台分開操作。介面為繁體中文，與 OpenAI 無隸屬或背書關係。
+ChatDesk 是一款 Windows 桌面工具，可以整理本機 Codex 聊天，也可選擇啟用實驗性的 ChatGPT 網頁整合。左側依序提供 ChatGPT 和 Codex 分頁。捲動聊天清單時，上方搜尋區和下方操作列保持固定。介面為繁體中文，與 OpenAI 無隸屬或背書關係。
 
 [快速開始](#start) · [功能比較](#compare) · [使用指南](#guide) · [常見問題](#faq) · [隱私](#privacy) · [授權](#license)
 
@@ -66,12 +66,12 @@ Set-Location ChatDesk
 
 **1．選擇平台與範圍**
 
-- **Codex**　點標題閱讀，勾方框選取。篩選後再按「全選篩選結果」。改變篩選或重新整理會清空勾選。「顯示系統紀錄」開啟後，子代理工作也可能被全選。刪除需要 PATH 中的 Microsoft Store 版 Codex x64。請先停止其他視窗中進行的工作。
-- **ChatGPT**　先確認帳戶與組織允許網頁自動化，並閱讀[服務條款](https://openai.com/policies/terms-of-use/)。不確定時請勿啟用。按「ChatGPT ↗」並同意提示後，在私人視窗登入，核對帳號和工作區。展開側欄後可按「全部展開」繼續載入。正在看的聊天也能勾選，會排在最後。重新載入可能清空勾選。
+- **Codex**　點標題閱讀，勾方框選取。篩選後再按「全選篩選結果」。切換平台會清空勾選，調整關鍵字及日期則保留勾選，日期只篩選 Codex。重新整理、變更保護或系統紀錄開關會清空勾選。「顯示系統紀錄」開啟後，子代理工作也可能被全選。刪除需要 PATH 中的 Microsoft Store 版 Codex x64。請先停止其他視窗中進行的工作。
+- **ChatGPT**　先確認帳戶與組織允許網頁自動化，並閱讀[服務條款](https://openai.com/policies/terms-of-use/)。不確定時請勿啟用。在 ChatGPT 分頁按標題旁的「連線登入」並同意提示後，在私人視窗登入，核對帳號和工作區。展開側欄後可按「全部展開」繼續載入。右側開啟網頁後，標題會同步至左側共用清單。必要時按「同步清單」。正在看的聊天也能勾選，會排在 ChatGPT 群組最後。重新載入可能清空勾選。
 
 **2．核對並決定是否執行**
 
-按「刪除所選」或「刪除所選聊天」，逐筆比對平台、筆數、標題與 ID。同名聊天尤其要核對 ID。先保存重要附件與文字，刪除主聊天可能連帶移除子聊天。確認無誤才勾「我已核對清單」並按「永久刪除」。
+按「刪除所選」，核對目前平台的所有勾選（包含目前篩選隱藏的項目）。切換平台會清除勾選。逐筆比對平台、筆數、標題與 ID。同名聊天尤其要核對 ID。先保存重要附件與文字，刪除主聊天可能連帶移除子聊天。確認無誤才勾「我已核對清單」並按「永久刪除」。
 
 **3．檢查結果**
 
@@ -117,7 +117,7 @@ Codex 最近一筆及 10 分鐘內更新的聊天僅供閱讀。請檢查「刪�
 ### 隱私與資料流
 
 - 本機程式以 SQLite 唯讀模式查詢 Codex 清單與訊息，必要時讀取本機 sessions 的文字紀錄。標題、ID、選取狀態、時間和訊息用於顯示與核對。僅在確認後透過 Codex app-server 請求刪除。Codex 本身可能依其設定進行網路連線和記錄。
-- ChatGPT 網頁可見自己的內容與頁內勾選狀態。程式透過 WebView2 取得選取的 ID 和標題，辨識選單、置頂及對話框，並操作網站。網站、登入服務與瀏覽器有各自的資料政策。應用程式沒有自建資料收集端點或分析服務。瀏覽器的來源限制針對頂層導覽，並非網路防火牆。
+- 程式透過 WebView2 將已載入的 ChatGPT 聊天 ID 和標題同步到本機清單，辨識選單、置頂及對話框，並操作網站。網站、登入服務與瀏覽器有各自的資料政策。應用程式沒有自建資料收集端點或分析服務。瀏覽器的來源限制針對頂層導覽，並非網路防火牆。
 - 網頁使用 InPrivate。清除工作階段會清除該瀏覽器設定檔資料，無法撤銷其他裝置上的登入。關閉所有視窗後結束私人工作階段。InPrivate 不保證磁碟、交換檔、系統診斷或服務端完全沒有紀錄。
 - 新版資料目錄為 %LOCALAPPDATA%\ChatDesk\OpenSourceProfile。舊版的 %LOCALAPPDATA%\ChatDesk\WebView 不會匯入或自動清除。升級前可在舊版登出。不要分享任何設定檔、資料庫、紀錄、畫面或真實聊天識別碼。
 - 建置需向 NuGet 要求 SDK，可使用已核對的離線套件。本機 UI 與網站分開，網站端關閉原生訊息橋接。沒有自動上傳備份或復原機制。
@@ -130,7 +130,7 @@ Codex 最近一筆及 10 分鐘內更新的聊天僅供閱讀。請檢查「刪�
 
 [繁體中文](#zh) · [Security](SECURITY.md) · [License](#license)
 
-ChatDesk is an independent Windows x64 tool for reviewing and removing conversations in batches. The interface is in Traditional Chinese. Local Codex and the optional ChatGPT web integration run separately. This project is unaffiliated with OpenAI.
+ChatDesk is an independent Windows x64 tool for reviewing and removing conversations in batches. The interface is in Traditional Chinese. The shared sidebar lists ChatGPT first and local Codex second. You can collapse either group. This project is unaffiliated with OpenAI.
 
 ### Build and run
 
@@ -148,13 +148,13 @@ Alternatively, [download the source ZIP](https://github.com/eric31415926535/Chat
 ### Review a batch
 
 1. **Codex** reads local text from unarchived conversations. Search titles or filter by age. Pinned chats and projects are protected by default. The most recent chat and chats updated within ten minutes are locked. Deletion requires the Microsoft Store x64 Codex client on PATH. Stop active work in other windows first.
-2. **ChatGPT** is experimental. Check the [applicable terms](https://openai.com/policies/terms-of-use/) and your organization’s rules before enabling automation. Sign in through the private window and verify your workspace. Use **全部展開** to load more rows. Some login methods or page layouts may not work. Only loaded chats are available.
-3. Click a title to read it. Check a box to select it. Open the review window and compare each ID and title. On your first run, choose **取消** (Cancel). Save anything important before proceeding. **Deletion is permanent and can include child conversations.**
+2. **ChatGPT** is experimental. Check the [applicable terms](https://openai.com/policies/terms-of-use/) and your organization’s rules before enabling automation. Choose **連線登入** on the ChatGPT tab. Sign in through the private window and verify your workspace. Use **全部展開** to load more rows. Some login methods or page layouts may not work. Only loaded chats are available.
+3. Click a title to read it. Check a box to select it. Selections persist across filters. Review every platform, ID and title, including hidden selections. Switching platforms clears the selection. On your first run, choose **取消** (Cancel). Save anything important before proceeding. **Deletion is permanent and can include child conversations.**
 4. **處理完本筆後停止** stops after the current item. **停止載入** only stops loading sidebar rows. A missing sidebar link does not prove server-side deletion. Verify uncertain results on the official site before trying again. Codex stops on error. The web flow pauses after three consecutive failures or when it cannot safely continue.
 
 ### Privacy and troubleshooting
 
-Codex data is queried locally in read-only mode. Confirmed deletions go through the Codex client. The website can see sidebar selections. ChatDesk runs no telemetry or backup service. Website providers, the browser, Windows and Codex may process data independently. InPrivate is not secure erasure. Choose **清除工作階段** to clear the current browser profile. This does not revoke sessions on other devices.
+Codex data is queried locally in read-only mode. Confirmed deletions go through the Codex client. The local list receives loaded ChatGPT titles and IDs. ChatDesk runs no telemetry or backup service. Website providers, the browser, Windows and Codex may process data independently. InPrivate is not secure erasure. Choose **清除工作階段** to clear the current browser profile. This does not revoke sessions on other devices.
 
 If a menu is missing or a title changes, stop and check the official interface. Never post real chat IDs, cookies, profiles or screenshots containing personal data. See [SECURITY.md](SECURITY.md) for reporting guidance.
 

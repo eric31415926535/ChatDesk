@@ -1,62 +1,203 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'">
 <style>
-*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:clamp(280px,27vw,348px) 1fr;height:100vh;background:#212121;color:#eee;font:15px/1.6 "Segoe UI","Microsoft JhengHei UI",sans-serif;color-scheme:dark}aside,main{display:flex;flex-direction:column;min-width:0;min-height:0}aside{background:#171717;padding:14px 10px 0}header,.line,footer,.row{display:flex;align-items:center;gap:8px}button,input,select{font:inherit;color:inherit;background:transparent;border:0}button,select,input[type=checkbox]{cursor:pointer}button,select{border-radius:10px;padding:7px 10px}button:hover,.row:hover{background:#2c2c2c}button:disabled{opacity:.45;cursor:default}header{padding:0 6px 14px;font-weight:600;font-size:17px}header button{margin-left:auto;font-size:20px;line-height:1}#tabs{background:#252525;border-radius:13px;padding:4px;display:flex}#tabs>*{flex:1;text-align:center;padding:5px;border-radius:9px;font-size:14px}#tabs b{background:#404040}#q{width:100%;outline:none;padding:9px 14px;border:1px solid #414141;border-radius:24px;margin:14px 0 9px;font-size:14px}#q:focus{border-color:#999}.line,footer{font-size:13px;justify-content:space-between;padding:0 4px}select,option{background:#252525}details{font-size:13px;color:#bbb;margin:8px}summary{cursor:pointer}label{display:flex;gap:6px;align-items:center;padding:4px}#rows,#log{overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#555 transparent}small{display:block;color:#aaa;font-size:12px;margin:16px 10px 6px}.row{padding:0 9px;border-radius:10px;gap:10px}.row button{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left;padding:9px 0;font-size:14px;background:none}.active{background:#323232}input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:#94dfc5}footer{border-top:1px solid #333;padding:12px 5px}#del{color:#ffb8b5;background:#542c2d}#heading{border-bottom:1px solid #303030;padding:16px 24px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px;font-weight:600}article{max-width:790px;margin:auto;padding:30px clamp(24px,4vw,58px) 70px;overflow-wrap:anywhere}section{white-space:pre-wrap;line-height:1.85;font-size:16px;margin-bottom:32px}.me{background:#303030;border-radius:22px;max-width:82%;width:fit-content;margin-left:auto;padding:10px 18px}article b{display:block;font-size:14px;margin-bottom:9px;color:#ddd}#hint{font-size:12px;color:#aaa;text-align:center;padding:10px}#info{color:#aaa;font-size:13px;margin-bottom:24px}.empty{color:#aaa;text-align:center;margin:25vh auto}
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:clamp(280px,27vw,348px) 1fr;height:100vh;background:#212121;color:#eee;font:15px/1.6 "Segoe UI","Microsoft JhengHei UI",sans-serif;color-scheme:dark}aside,main{display:flex;flex-direction:column;min-width:0;min-height:0}aside{background:#171717;padding:14px 10px 0}header,.line,footer,.row{display:flex;align-items:center;gap:8px}button,input,select{font:inherit;color:inherit;background:transparent;border:0}button,select,input[type=checkbox]{cursor:pointer}button,select{border-radius:10px;padding:7px 10px}button:hover,.row:hover{background:#2c2c2c}button:disabled{opacity:.45;cursor:default}header{padding:0 6px 14px;font-weight:600;font-size:17px}header button{margin-left:auto;font-size:20px;line-height:1}#tabs{background:#252525;border-radius:13px;padding:4px;display:flex}#tabs>*{flex:1;text-align:center;padding:5px;border-radius:9px;font-size:14px}#tabs [aria-pressed=true]{background:#404040;font-weight:600}#q{width:100%;outline:none;padding:9px 14px;border:1px solid #414141;border-radius:24px;margin:14px 0 9px;font-size:14px}#q:focus{border-color:#999}.line,footer{font-size:13px;justify-content:space-between;padding:0 4px}select,option{background:#252525}details{font-size:13px;color:#bbb;margin:8px}summary{cursor:pointer}label{display:flex;gap:6px;align-items:center;padding:4px}#rows,#log{overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#555 transparent}small{display:block;color:#aaa;font-size:12px;margin:16px 10px 6px}.row{padding:0 9px;border-radius:10px;gap:10px}.row button{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left;padding:9px 0;font-size:14px;background:none}.active{background:#323232}input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:#94dfc5}footer{border-top:1px solid #333;padding:12px 5px}#del{color:#ffb8b5;background:#542c2d}#heading{border-bottom:1px solid #303030;padding:16px 24px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px;font-weight:600}article{max-width:790px;margin:auto;padding:30px clamp(24px,4vw,58px) 70px;overflow-wrap:anywhere}section{white-space:pre-wrap;line-height:1.85;font-size:16px;margin-bottom:32px}.me{background:#303030;border-radius:22px;max-width:82%;width:fit-content;margin-left:auto;padding:10px 18px}article b{display:block;font-size:14px;margin-bottom:9px;color:#ddd}#hint{font-size:12px;color:#aaa;text-align:center;padding:10px}#info{color:#aaa;font-size:13px;margin-bottom:24px}.empty{color:#aaa;text-align:center;margin:25vh auto}
 .brand,.brand svg{display:block;width:36px;height:36px;flex:none}
+.group{display:flex;align-items:center;justify-content:space-between;min-height:40px;position:sticky;top:0;background:#171717;padding:0 9px;z-index:1;font-size:14px;border-bottom:1px solid #303030;margin:7px 0 4px}
+.group button{color:#a0e6cf;font-size:13px;padding:3px 6px}
+.group+small{margin:6px 10px 12px}
+.group button:first-child{color:#eee;font-weight:600;font-size:14px;padding-left:0}#age{max-width:145px}#rows{scrollbar-gutter:stable}
+/* Graphite surfaces and mint accents */
+:root{--rail:#14171a;--line:#2b3035;--mint:#92e7cd;--muted:#a2adb7}
+body{background:#1c2024;color:#ecf0f2;font-family:"Segoe UI","Microsoft JhengHei UI",sans-serif}
+aside{background:var(--rail);padding:16px 13px 0;border-right:1px solid var(--line);overflow:clip}
+header{gap:10px;font-size:19px;letter-spacing:-.4px;padding:0 3px 16px}
+#refresh{display:grid;place-items:center;color:var(--muted);padding:9px}
+#tabs{background:#0e1114;border:1px solid var(--line);border-radius:12px;padding:3px;color:var(--muted)}
+#tabs>*{padding:6px;transition:background .14s}
+#tabs [aria-pressed=true]{background:#233a36;color:var(--mint);box-shadow:inset 0 0 0 1px #32534b}
+.search{position:relative;margin:13px 0 6px}
+.search svg{position:absolute;left:12px;top:12px;color:var(--muted);pointer-events:none}
+#q{border-radius:10px;margin:0;background:#1c2024;border-color:#30363b;padding:8px 10px 8px 37px}
+#q::placeholder{color:#99a3ad}
+#q:focus{border-color:var(--mint);box-shadow:0 0 0 3px #92e7cd12}
+button:focus-visible,summary:focus-visible,select:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+button:hover:not(:disabled),.row:hover{background:#292f34}
+.line{padding:1px 0}
+#all{color:var(--mint)}
+#age,option{background:#22272c;padding:5px 7px;border-radius:7px}
+.system,details{color:#bcc5cc;font-size:13px;padding:5px 10px;gap:9px;margin:0}
+summary{display:flex;align-items:center;gap:8px;list-style:none}
+summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 5px 0 auto}
+details[open] summary:after{transform:rotate(225deg);margin-top:4px}
+details[open]{background:#20252a;border-radius:8px}
+.system:has(:disabled),#age:disabled{color:#8b959f;cursor:default}
+#rows,#log{scrollbar-color:#40494f transparent}
+#rows{min-height:0;margin:9px -6px 0 0;padding-right:3px;border-top:1px solid var(--line)}
+.group{background:var(--rail);margin:0 0 5px;border:0;padding:0 6px;min-height:43px}
+.group button:first-child{color:#dde4e9}
+.group button:last-child:not(:first-child){color:var(--mint);background:#20332f;border-radius:7px;padding:4px 9px}
+small,.group+small{color:var(--muted);margin:12px 10px 5px}
+.row{border-radius:8px;margin-bottom:2px;padding:0 10px}
+.row button{padding:8px 0}
+.row button:hover:not(:disabled){background:transparent}
+.row.active{background:#30373e;box-shadow:inset 3px 0 var(--mint)}
+.row:has(input:checked){background:#1c332f;color:#c1f6e7}
+.row:has(input:checked):hover{background:#26443e}
+input[type=checkbox]{accent-color:var(--mint)}
+footer{border-color:var(--line);padding:13px 1px;gap:3px}
+#count{white-space:nowrap;color:var(--mint);font-weight:600}
+#clear{color:var(--muted);margin-left:auto}
+#del{display:flex;align-items:center;gap:6px;background:#51292f;color:#ffc3c5;font-weight:600;border-radius:8px}
+#del:hover:not(:disabled){background:#78333d}
+#del:disabled{background:#282d32;color:#94a0aa;opacity:1}
+#heading{border-color:#31373d;padding:17px 26px;background:#1a1e22;font-size:15px}
+#info,#hint{color:var(--muted)}
+#hint{border-top:1px solid var(--line);padding:12px}
+article{max-width:820px}
+article b{color:var(--mint);display:flex;align-items:center;gap:8px}
+article b:before{content:"›_";font:bold 13px monospace;border-radius:8px;background:#27453e;padding:6px}
+section{color:#e1e6ea;line-height:1.9}
+.me{background:#2a343b;color:#f4f6f7;border:1px solid #354149;border-radius:18px 18px 4px 18px;padding:12px 19px}
+#body.welcome{text-align:center;padding-top:clamp(35px,20vh,190px);color:var(--muted)}
+.welcome h1{color:#f2f6f6;font-size:25px;margin:12px 0 6px}
+.welcome h1:before{content:"";display:block;margin:0 auto 19px;width:46px;height:36px;border:3px solid var(--mint);border-radius:14px 14px 14px 3px;background:linear-gradient(var(--mint),var(--mint)) 10px 11px/25px 2px no-repeat,linear-gradient(var(--mint),var(--mint)) 10px 21px/15px 2px no-repeat;box-shadow:0 0 50px #69dcb92e}
+.welcome button{display:block;margin:23px auto;background:var(--mint);color:#102822;font-weight:600;padding:10px 22px}
+.welcome button:hover:not(:disabled){background:#b2f6e2}
+@media(max-height:590px){aside{padding-top:8px}header{padding-bottom:7px}.search{margin:6px 0}footer{padding:7px 0}}
+html,body{height:100%;overflow:clip;overscroll-behavior:none}
+body{grid-template-rows:minmax(0,1fr)}
+aside{height:100%;overflow:clip;position:relative}
+aside>*{flex:none}
+#rows{flex:1 1 0;min-height:0;overscroll-behavior-y:contain;overflow-x:hidden}
+#log{min-height:0;overscroll-behavior:contain}
+@media(max-height:620px){
+ aside{padding:6px 10px 0}
+ header{padding:0 3px 5px;font-size:16px}
+ .brand,.brand svg{width:28px;height:28px}
+ #refresh,#tabs>*,#all,#age,footer button{padding:4px 7px}
+ #tabs{padding:2px}
+ .search{margin:6px 0 3px}
+ #q{padding-block:5px}
+ .search svg{top:9px}
+ .system,details{padding:3px 8px}
+ #rows{margin-top:4px}
+ footer{padding:5px 0}
+ .group{min-height:34px}
+ .row button{padding:6px 0}
+ details[open]{position:absolute;z-index:3;left:8px;right:8px;bottom:48px;box-shadow:0 4px 22px #0009;padding:10px;border:1px solid var(--line)}
+ details[open] summary{padding-bottom:5px}
+}
 </style>
-<aside><header><span class="brand" aria-hidden="true">CHATDESK_LOGO</span>ChatDesk<button title="重新整理" id="refresh">↻</button></header>
-<div id="tabs"><b>Codex</b><button id="gpt">ChatGPT ↗</button></div>
-<input id="q" type="search" placeholder="搜尋聊天標題" aria-label="搜尋聊天標題">
+<aside><header><span class="brand" aria-hidden="true">CHATDESK_LOGO</span>ChatDesk<button title="重新整理" id="refresh"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button></header>
+<div id="tabs"><button id="gpt">ChatGPT</button><button id="codex">Codex</button></div>
+<div class="search"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input id="q" type="search" placeholder="搜尋聊天標題" aria-label="搜尋聊天標題"></div>
 <div class="line"><button id="all">全選篩選結果</button><select id="age"><option value="0">所有日期</option><option value="7">超過 7 天</option><option value="30">超過 30 天</option><option value="90">超過 90 天</option></select></div>
-<label style="font-size:13px;color:#ccc;padding:6px 9px 0"><input type="checkbox" id="system">顯示系統紀錄</label>
-<details><summary>刪除保護</summary><label><input type="checkbox" checked id="pin">保護置頂</label><label><input type="checkbox" checked id="proj">保護專案和區段</label>最近一筆及 10 分鐘內更新的聊天僅供閱讀。</details>
-<div id="rows"></div><footer><span id="count">已選 0 筆</span><button id="clear">清除</button><button id="del" disabled>刪除所選</button></footer></aside>
-<main><div id="heading">Codex</div><div id="log"><article id="body"></article></div><div id="hint">點標題閱讀，勾選方框才會加入刪除清單。</div></main>
+<label class="system"><input type="checkbox" id="system">顯示系統紀錄</label>
+<details><summary><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM9 12l2 2 4-5"/></svg>刪除保護</summary><label><input type="checkbox" checked id="pin">保護置頂</label><label><input type="checkbox" checked id="proj">保護專案和區段</label>最近一筆及 10 分鐘內更新的聊天僅供閱讀。</details>
+<div id="rows"></div><footer><span id="count">已選 0 筆</span><button id="clear">清除</button><button id="del" disabled><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>刪除所選</button></footer></aside>
+<main><div id="heading">ChatGPT</div><div id="log"><article id="body"></article></div><div id="hint">切換平台會清除勾選。點標題閱讀，勾選方框才會加入刪除清單。</div></main>
 <script>
 const $=id=>document.getElementById(id),send=(type,data={})=>chrome.webview.postMessage({type,...data});
-let chats=[],focusId='',selected=new Set(),visible=[];
-const node=(parent,tag,text,cls='')=>{let n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n};
-function count(){$('count').textContent='已選 '+selected.size+' 筆';$('del').disabled=!selected.size}
-function show(c){
- focusId=c.id;$('heading').textContent=c.title;$('body').textContent='載入中…';
- for(const r of document.querySelectorAll('.row'))r.classList.toggle('active',r.dataset.id===c.id);
- send('read',{id:c.id})
+const folded=new Set();
+let chats=[],cloud=[],focusId='',selected=new Set(),visible=[],mode='gpt',connected=false;
+const node=(parent,tag,text,cls='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n};
+const key=c=>c.online?'g:'+c.id:c.id;
+function count(){
+ const g=[...selected].filter(x=>x.startsWith('g:')).length;
+ $('count').textContent='已選 '+selected.size+' 筆';
+ $('count').title='ChatGPT '+g+' · Codex '+(selected.size-g);
+ $('del').disabled=!selected.size;
 }
+function show(c){
+ $('body').className='';focusId=key(c);$('heading').textContent=(c.online?'ChatGPT':'Codex')+'   /   '+c.title;$('body').textContent='載入中…';
+ for(const r of document.querySelectorAll('.row'))r.classList.toggle('active',r.dataset.id===focusId);
+ send(c.online?'openCloud':'read',{id:c.id});
+}
+function blocked(c){return c.online?c.pin:c.current||c.pin&&$('pin').checked||c.project&&$('proj').checked}
 function render(){
- const list=$('rows');list.replaceChildren();visible=[];let prev='';
- for(const c of chats){
- if(c.sub&&!$("system").checked)continue;
- if(!c.title.toLowerCase().includes($('q').value.trim().toLowerCase())||+$('age').value&&Date.now()-c.stamp<+$('age').value*86400000)continue;
- const dt=new Date(c.stamp),d=dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月';
- if(prev!==d)node(list,'small',prev=d);
- const r=node(list,'div','','row'+(focusId===c.id?' active':''));r.dataset.id=c.id;
- const box=node(r,'input','');box.type='checkbox';box.setAttribute('aria-label','選取 '+c.title);box.disabled=c.current||c.pin&&$('pin').checked||c.project&&$('proj').checked;
- box.checked=selected.has(c.id);box.title=box.disabled?'受保護，僅供閱讀':'選取此聊天';
- if(!box.disabled)visible.push(c.id);
- box.onchange=()=>{if(box.checked)selected.add(c.id);else selected.delete(c.id);count()};
- const b=node(r,'button',(c.sub?'[系統] ':'')+c.title);b.title=c.title+' · '+dt.toLocaleString('zh-TW');b.onclick=()=>show(c)
- }
- if(!list.children.length)node(list,'small','沒有符合條件的聊天');count()
+ const list=$('rows'),scroll=list.scrollTop;list.replaceChildren();visible=[];
+ for(const id of ['gpt','codex'])$(id).setAttribute('aria-pressed',String(id===mode));
+ for(const id of ['age','system','pin','proj'])$(id).disabled=mode==='gpt';
+ $('age').title=$('system').title=mode==='gpt'?'只有 Codex 提供日期和系統紀錄':'';
+ const term=$('q').value.trim().toLowerCase();
+ function group(online,source){
+ const filtered=source.filter(c=>c.title.toLowerCase().includes(term)&&(online||realLocal(c)));
+ const head=node(list,'div','','group');
+ const groupName=online?'ChatGPT':'Codex';
+ const toggle=node(head,'button',(folded.has(groupName)?'▸  ':'▾  ')+groupName+'  ·  '+filtered.length);
+ toggle.setAttribute('aria-expanded',String(!folded.has(groupName)));
+ toggle.onclick=()=>{if(folded.has(groupName))folded.delete(groupName);else folded.add(groupName);render()};
+ if(online)node(head,'button',connected?'開啟網頁':'連線登入').onclick=()=>send('gpt');
+ if(folded.has(groupName))return;
+ if(!filtered.length)node(list,'small',online&&!connected?'登入後載入 ChatGPT 側欄':'沒有符合條件的聊天');
+ let prev='';
+ for(const c of filtered){
+ const id=key(c),dt=new Date(c.stamp);
+ if(!online){const d=dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月';if(prev!==d)node(list,'small',prev=d)}
+ const r=node(list,'div','','row'+(focusId===id?' active':''));r.dataset.id=id;
+ const box=node(r,'input','');box.type='checkbox';box.setAttribute('aria-label','選取 '+c.title);box.disabled=!!blocked(c);
+ box.checked=selected.has(id);box.title=box.disabled?'受保護，僅供閱讀':'選取此聊天';
+ if(!box.disabled)visible.push(id);
+ box.onchange=()=>{if(box.checked)selected.add(id);else selected.delete(id);count()};
+ const b=node(r,'button',(c.sub?'[系統] ':'')+c.title);b.title=c.title+(online?'':' · '+dt.toLocaleString('zh-TW'));b.onclick=()=>show(c)
+ }}
+ function realLocal(c){return (!c.sub||$('system').checked)&&(!+$('age').value||Date.now()-c.stamp>=+$('age').value*86400000)}
+ if(mode!=='codex')group(true,cloud);
+ if(mode!=='gpt')group(false,chats);
+ list.scrollTop=scroll||0;count()
 }
 function syncList(){
- reset();
+ selected.clear();render();
+ if(mode==='gpt'){
+ if(!focusId){
+ const body=$('body');body.className='welcome';body.replaceChildren();
+ $('heading').textContent='ChatGPT';
+ node(body,'h1',connected?'選擇一則聊天':'連線至 ChatGPT');
+ node(body,'div',connected?'從左側清單點選標題，開始閱讀。':'登入後，就能在左側搜尋及勾選聊天紀錄。');
+ node(body,'button',connected?'開啟 ChatGPT':'連線登入').onclick=()=>send('gpt');
+ }
+ return;
+ }
  const shown=chats.filter(c=>!c.sub||$('system').checked);
  const c=shown.find(x=>x.id===focusId)||shown[0];
  if(c)show(c);
  else{focusId='';$('body').textContent='沒有可顯示的聊天';$('heading').textContent='Codex'}
 }
 $('system').oninput=syncList;
-function reset(){selected.clear();render()}
-for(const k of ['q','age','pin','proj'])$(k).oninput=reset;
-$('all').onclick=()=>{selected=new Set(visible);render()};$('clear').onclick=reset;
-$('del').onclick=()=>send('delete',{ids:[...selected],pins:$('pin').checked,projects:$('proj').checked,system:$('system').checked});
-$('refresh').onclick=()=>send('load');$('gpt').onclick=()=>send('gpt');
+for(const k of ['pin','proj'])$(k).oninput=()=>{selected.clear();render()};
+for(const k of ['q','age'])$(k).oninput=()=>{folded.clear();render()};
+for(const k of ['gpt','codex'])$(k).onclick=()=>{
+ if(k!==mode){
+ mode=k;$('body').className='';focusId='';folded.clear();$('q').value='';$('rows').scrollTop=0;
+ if(k==='codex')send('local');
+ syncList();
+ }
+ if(k==='gpt')send('gpt');
+};
+$('all').onclick=()=>{for(const id of visible)selected.add(id);render()};
+$('clear').onclick=()=>{selected.clear();render()};
+$('del').onclick=()=>send('delete',{ids:[...selected].filter(x=>!x.startsWith('g:')),cloud:[...selected].filter(x=>x.startsWith('g:')).map(x=>x.slice(2)),pins:$('pin').checked,projects:$('proj').checked,system:$('system').checked});
+$('refresh').onclick=()=>send('load');
 chrome.webview.addEventListener('message',({data:m})=>{
  if(m.type==='rows'){chats=m.rows;syncList()}
+ if(m.type==='cloud'){
+ connected=m.connected!==false;cloud=m.rows.map(c=>({...c,online:true}));
+ for(const id of selected)if(id.startsWith('g:')&&!cloud.some(c=>key(c)===id&&!blocked(c)))selected.delete(id);
+ render()
+ }
+ if(m.type==='done'){
+ const done=new Set(m.ids);
+ for(const id of done)selected.delete(id);
+ chats=chats.filter(c=>!done.has(key(c)));cloud=cloud.filter(c=>!done.has(key(c)));
+ if(done.has(focusId)){focusId='';$('body').textContent='請選擇聊天';$('heading').textContent='ChatDesk'}
+ render()
+ }
  if(m.type==='status')$('hint').textContent=m.text;
  if(m.type==='log'&&m.id===focusId){
  const body=$('body');body.replaceChildren();node(body,'div',m.info,'');body.firstChild.id='info';
  for(const item of m.items){if(!item.me)node(body,'b','Codex');node(body,'section',item.text,item.me?'me':'')}
  $('log').scrollTop=0}
 });
-send('load')
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>send('layout',{ratio:document.querySelector('aside').getBoundingClientRect().width/innerWidth})).observe(document.body);
+render();send('load')
 </script></html>

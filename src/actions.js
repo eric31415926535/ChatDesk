@@ -11,6 +11,7 @@
  if(action==='gone')return found.length===0&&!location.pathname.endsWith('/c/'+id)&&!all('[role="dialog"],[role="alertdialog"]').length&&!!document.querySelector('nav,#history,[data-testid="history-sidebar"]');
  if(action==='open'&&found.length===0)return false;
  if(found.length!==1||name(found[0])!==title)throw Error('聊天已變動，請重新整理');
+ if(action==='read'){found[0].click();return true}
  const a=found[0],menu=all('[role="menu"]'),dialogs=all('[role="dialog"],[role="alertdialog"]');
  const unique=(xs,label)=>{
  if(xs.length>1)throw Error(label+'有多個符合項目，已停止以避免誤刪');
