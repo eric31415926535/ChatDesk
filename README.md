@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/logo.svg" width="88" height="88" alt="ChatDesk">
   <h1>ChatDesk</h1>
-  <p><strong>先讀對話，再勾選要清理的聊天。</strong><br>Read your chats. Choose what to remove.</p>
+  <p><strong>批次刪除 Codex 聊天紀錄與 ChatGPT 對話（實驗功能）</strong><br>Bulk delete local Codex chats and ChatGPT conversations (experimental).</p>
   <p>
     <a href="CHANGELOG.md"><img alt="Version 2.5.0-rc.1" src="https://img.shields.io/badge/version-2.5.0--rc.1-196852?style=flat-square"></a>
     <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-2063a3?style=flat-square">
@@ -18,7 +18,7 @@
 
 ## 繁體中文
 
-ChatDesk 是一款 Windows 桌面工具，可以整理本機 Codex 聊天，也可選擇啟用實驗性的 ChatGPT 網頁整合。左側依序提供 ChatGPT 和 Codex 分頁。捲動聊天清單時，上方搜尋區和下方操作列保持固定。介面為繁體中文，與 OpenAI 無隸屬或背書關係。
+ChatDesk 是免費開源的 Windows 聊天紀錄管理工具，介面為繁體中文。你可以先預覽對話，再勾選想刪除的項目，最後核對清單。ChatDesk 與 OpenAI 無隸屬或背書關係。
 
 [快速開始](#start) · [功能比較](#compare) · [使用指南](#guide) · [常見問題](#faq) · [隱私](#privacy) · [授權](#license)
 
@@ -87,6 +87,14 @@ Set-Location ChatDesk
 
 ### 常見問題
 
+**如何一次刪除多個 ChatGPT 對話？**
+
+確認帳戶與組織允許網頁自動化後，啟用實驗性網頁整合，勾選已載入的一般聊天，按「刪除所選」並核對清單。完成後請回到 ChatGPT 重新整理，確認結果。
+
+**如何批量刪除 Codex 舊聊天紀錄？**
+
+依標題搜尋，或篩選 7、30、90 天以前的本機聊天，再按「全選篩選結果」。變更篩選條件會保留先前的勾選，請在永久刪除前核對所有項目。
+
 <details>
 <summary>為什麼有些聊天不能勾，或沒有出現在清單？</summary>
 
@@ -130,7 +138,7 @@ Codex 最近一筆及 10 分鐘內更新的聊天僅供閱讀。請檢查「刪�
 
 [繁體中文](#zh) · [Security](SECURITY.md) · [License](#license)
 
-ChatDesk is an independent Windows x64 tool for reviewing and removing conversations in batches. The interface is in Traditional Chinese. The shared sidebar lists ChatGPT first and local Codex second. You can collapse either group. This project is unaffiliated with OpenAI.
+ChatDesk is a free, open-source Windows x64 app for managing local Codex chat history. Filter by title or age, preview conversations, then review the selected chats before deleting them in bulk. Experimental ChatGPT integration lets you select multiple conversations loaded in the web sidebar. The interface is in Traditional Chinese. This project is unaffiliated with OpenAI.
 
 ### Build and run
 
